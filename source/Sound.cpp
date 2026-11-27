@@ -213,7 +213,7 @@ static void S_PlaySound(S_Sound* sound, bool looping) {
 
 	if (!sound->playing || sound->play_started) {
 		sound->looping = looping;
-		sound->play_started = (gCompatFlags & COMPAT_DSOUND_PLAYBACK) ? true : sound->playing;
+		sound->play_started = (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) ? true : sound->playing;
 	}
 
 	sound->stop_in = 0;
@@ -510,7 +510,7 @@ static void S_Callback(ma_device* device, void* output_stream, const void* input
 			unsigned int subframes_done = 0;
 			while (subframes_done != subframes) {
 				if (organya_countdown == 0) {
-					if (gCompatFlags & COMPAT_DSOUND_PLAYBACK) {
+					if (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) {
 						organya_countdown = (organya_timer * output_frequency) / 1000;
 						org_data.PlayData();
 					} else {
@@ -1452,7 +1452,7 @@ void ExportOrganyaBuffer(float* output_stream, size_t do_frames) {
 			ma_mutex_unlock(&mutex);
 		}
 		else {
-			if (gCompatFlags & COMPAT_DSOUND_PLAYBACK) {
+			if (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) {
 				organya_countdown = (organya_timer * output_frequency) / 1000;
 				org_data.PlayData();
 			} else {

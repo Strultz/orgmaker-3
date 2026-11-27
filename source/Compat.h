@@ -12,7 +12,7 @@ enum CompatFlags {
 	COMPAT_CS_PERCUSSION		= 1 << 6,
 	COMPAT_NO_VOLUME_RAMP		= 1 << 7,
 	COMPAT_NO_INTERPOLATION		= 1 << 8,
-	COMPAT_DSOUND_PLAYBACK		= 1 << 9,
+	COMPAT_NO_DSOUND_PLAYBACK	= 1 << 9,
 };
 
 extern uint32_t gCompatFlags;
