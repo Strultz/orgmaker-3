@@ -38,6 +38,7 @@ static struct S_Sound
 	bool played_before;
 	bool looping;
 	bool mute;
+	bool play_started;
 
 	float volume;
 	float pan_l;
@@ -63,6 +64,7 @@ static unsigned long vol_ticks;
 
 static unsigned short organya_timer;
 static unsigned long organya_countdown;
+static unsigned long organya_samples;
 
 static bool exporting = false;
 
@@ -150,6 +152,7 @@ static S_Sound* S_CreateSound(unsigned int frequency, const unsigned char* sampl
 
 	sound->frames = length;
 	sound->playing = false;
+	sound->play_started = false;
 	sound->played_before = false;
 	sound->mute = false;
 	sound->position = 0;
@@ -206,12 +209,15 @@ static void S_PlaySound(S_Sound* sound, bool looping) {
 		if (sound->silence_count == 0) {
 			sound->sub_position = 0;
 		}
-
-		sound->playing = true;
 	}
 
-	sound->looping = looping;
+	if (!sound->playing || sound->play_started) {
+		sound->looping = looping;
+		sound->play_started = (gCompatFlags & COMPAT_DSOUND_PLAYBACK) ? true : sound->playing;
+	}
+
 	sound->stop_in = 0;
+	sound->playing = true;
 
 	ma_mutex_unlock(&mutex);
 }
@@ -228,12 +234,14 @@ static void S_PlaySoundFor(S_Sound* sound, int ms) {
 		if (sound->silence_count == 0) {
 			sound->sub_position = 0;
 		}
-
-		sound->playing = true;
 	}
 
+	// We'll ignore play_started here since we want to preview the sound reliably
 	sound->looping = true;
 	sound->stop_in = (ms * output_frequency) / 1000;
+
+	sound->playing = true;
+	sound->play_started = true;
 
 	ma_mutex_unlock(&mutex);
 }
@@ -246,6 +254,7 @@ static void S_StopSound(S_Sound* sound) {
 
 	if (sound->playing) {
 		sound->playing = false;
+		sound->play_started = false;
 		sound->silence_count = 4;
 	}
 
@@ -307,6 +316,7 @@ static void S_ResetSounds() {
 	for (S_Sound* sound = sound_list_head; sound != NULL; sound = sound->next) {
 		memset(sound->samples, 0, 4);
 		sound->playing = false;
+		sound->play_started = false;
 		sound->mute = false;
 		sound->looping = false;
 		sound->played_before = false;
@@ -334,6 +344,7 @@ static void S_MixSounds(float* stream, size_t frames_total) {
 			float* stream_pointer = stream;
 
 			sound->played_before = true;
+			sound->play_started = true;
 
 			for (size_t frames_done = 0; frames_done < frames_total; ++frames_done) {
 				// Update volume ramp
@@ -411,7 +422,7 @@ static void S_MixSounds(float* stream, size_t frames_total) {
 					if (sound->stop_in > 0) {
 						--sound->stop_in;
 						if (sound->stop_in == 0) {
-							sound->looping = FALSE;
+							sound->looping = false;
 						}
 					}
 					if (sound->position >= sound->frames)
@@ -422,7 +433,8 @@ static void S_MixSounds(float* stream, size_t frames_total) {
 						}
 						else
 						{
-							sound->playing = FALSE;
+							sound->playing = false;
+							sound->play_started = false;
 							sound->silence_count = 4;
 						}
 					}
@@ -441,6 +453,7 @@ void S_SetOrganyaTimer(unsigned short timer)
 
 	organya_timer = timer;
 	organya_countdown = 0;
+	organya_samples = 0;
 
 	ma_mutex_unlock(&organya_mutex);
 }
@@ -497,8 +510,18 @@ static void S_Callback(ma_device* device, void* output_stream, const void* input
 			unsigned int subframes_done = 0;
 			while (subframes_done != subframes) {
 				if (organya_countdown == 0) {
-					organya_countdown = (organya_timer * output_frequency) / 1000;
-					org_data.PlayData();
+					if (gCompatFlags & COMPAT_DSOUND_PLAYBACK) {
+						organya_countdown = (organya_timer * output_frequency) / 1000;
+						org_data.PlayData();
+					} else {
+						unsigned long time = (organya_timer * output_frequency) / 1000;
+						organya_samples += output_frequency / 100;
+						while (organya_samples >= time) {
+							org_data.PlayData();
+							organya_samples -= time;
+						}
+						organya_countdown += output_frequency / 100;
+					}
 				}
 				const unsigned int frames_to_do = MIN(organya_countdown, subframes - subframes_done);
 				ma_mutex_lock(&mutex);
@@ -836,6 +859,7 @@ void ResumeOrganObject(unsigned char key, char track, DWORD freq, bool pipi, int
 		ma_mutex_lock(&mutex);
 
 		sound->playing = true;
+		sound->play_started = true;
 		sound->silence_count = 0;
 
 		float fpos = sound->advance_delta * ((float)(played_ms * output_frequency) / 1000);
@@ -847,6 +871,7 @@ void ResumeOrganObject(unsigned char key, char track, DWORD freq, bool pipi, int
 
 		if (!sound->looping && sound->position >= sound->frames) {
 			sound->playing = false;
+			sound->play_started = false;
 		} else if (sound->looping) {
 			sound->position = sound->position % sound->frames;
 		}
@@ -1193,6 +1218,7 @@ void ResumeDramObject(unsigned char key, char track, int played_ms) {
 		ma_mutex_lock(&mutex);
 
 		sound->playing = true;
+		sound->play_started = true;
 		sound->silence_count = 0;
 
 		float fpos = sound->advance_delta * ((float)(played_ms * output_frequency) / 1000);
@@ -1204,6 +1230,7 @@ void ResumeDramObject(unsigned char key, char track, int played_ms) {
 
 		if (!sound->looping && sound->position >= sound->frames) {
 			sound->playing = false;
+			sound->play_started = false;
 		} else if (sound->looping) {
 			sound->position = sound->position % sound->frames;
 		}
@@ -1340,7 +1367,7 @@ void SetMutedTrack(void) {
 	}
 	for (int i = 0; i < MAXDRAM; i++) {
 		bool mute = org_data.mute[MAXMELODY + i] && gPlayMidNote;
-		if (i >= 6 && (gCompatFlags & COMPAT_CS_CHANNEL_U_I)) {
+		if (i >= 6 && (gCompatFlags & COMPAT_CS_PERCUSSION)) {
 			mute = true;
 		}
 		S_MuteSound(lpDRAMBUFFER[i], mute);
@@ -1377,6 +1404,7 @@ void SetupExportBuffer(unsigned long sample_rate, size_t frames_total, size_t fa
 
 	organya_timer = mi.wait;
 	organya_countdown = 0;
+	organya_samples = 0;
 
 	totalFrames = frames_total;
 	fadeFrames = fade_frames;
@@ -1390,6 +1418,7 @@ void EndExportBuffer(void)
 
 	organya_countdown = 0;
 	organya_timer = 0;
+	organya_samples = 0;
 
 	sMetronome = lastMetro;
 	lastMetro = 0;
@@ -1423,9 +1452,17 @@ void ExportOrganyaBuffer(float* output_stream, size_t do_frames) {
 			ma_mutex_unlock(&mutex);
 		}
 		else {
-			if (organya_countdown == 0) {
+			if (gCompatFlags & COMPAT_DSOUND_PLAYBACK) {
 				organya_countdown = (organya_timer * output_frequency) / 1000;
 				org_data.PlayData();
+			} else {
+				unsigned long time = (organya_timer * output_frequency) / 1000;
+				organya_samples += output_frequency / 100;
+				while (organya_samples >= time) {
+					org_data.PlayData();
+					organya_samples -= time;
+				}
+				organya_countdown += output_frequency / 100;
 			}
 			const unsigned int frames_to_do = MIN(organya_countdown, do_frames - frames_done);
 			ma_mutex_lock(&mutex);

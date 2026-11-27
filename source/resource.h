@@ -545,6 +545,7 @@
 #define IDC_BOLDLABEL                   1309
 #define IDC_EXPFILENAME                 1310
 #define IDC_EXPRFILENAME                1310
+#define IDC_DSOUNDPLAYBACK              1310
 #define IDC_EXPRPROGRESS                1311
 #define IDC_COMMENTSBOX                 1312
 #define IDC_CONFIRMUNSAVED              1313
@@ -570,6 +571,7 @@
 #define IDC_LOWSNAREFREQUENCY           1332
 #define IDC_NOVOLRAMP                   1333
 #define IDC_REMEMBERSTART               1334
+#define IDC_EXACTTIMING                 1334
 #define IDC_SAMPLERATE                  1335
 #define IDC_ORG10NOTECHANGE             1336
 #define IDC_ORG10VOLUMEBUG              1337
@@ -919,7 +921,6 @@
 #define ID_AC_CLOSE                     40379
 #define IDM_LOCKSCROLL                  40380
 #define IDM_PLAYHEAD_ALWAYS             40381
-#define IDM_FOLLOWSCROLL                40382
 #define IDC_TOGGLEFOLLOW                40383
 #define IDM_USESPECIALPASTE             40384
 #define IDM_SONG_REPEATSELECT           40385

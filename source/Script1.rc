@@ -646,20 +646,21 @@ FONT 8, "MS Shell Dlg", 400, 0, 0x1
 BEGIN
     CONTROL         "Always use default percussion instruments",IDC_DEFPERC,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,12,152,10
-    CONTROL         "Always mute channels U and I",IDC_MUTEUI,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,24,112,10
     CONTROL         "Fix volume changes not working at end of song",IDC_FIXVOL,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,36,167,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,24,167,10
     CONTROL         "Fix pizzicato option not working correctly",IDC_FIXPI,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,60,146,10
-    CONTROL         "Use legacy volume calculation",IDC_OLDVOL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,72,111,10
-    CONTROL         "Use alternate pitch calculation",IDC_OLDFREQ,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,96,112,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,48,146,10
+    CONTROL         "Use legacy volume calculation",IDC_OLDVOL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,60,111,10
+    CONTROL         "Use alternate pitch calculation",IDC_OLDFREQ,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,84,112,10
     CONTROL         "Disable audio interpolation",IDC_LOWSNAREFREQUENCY,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,126,100,10
-    CONTROL         "Disable volume ramping",IDC_NOVOLRAMP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,114,91,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,114,100,10
+    CONTROL         "Disable volume ramping",IDC_NOVOLRAMP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,102,91,10
     CONTROL         "Use legacy note change logic",IDC_ORG10NOTECHANGE,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,84,109,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,72,109,10
     CONTROL         "Fix volume changes with no note affecting other channels",IDC_ORG10VOLUMEBUG,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,48,201,10
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,36,201,10
+    CONTROL         "Emulate DirectSound audio bugs",IDC_DSOUNDPLAYBACK,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,126,119,10
 END
 
 
@@ -861,7 +862,6 @@ BEGIN
             MENUITEM "Playback &Smooth Scrolling",  IDM_SMOOTHSCROLL
             MENUITEM "Sho&w Playback Step",         IDM_PLAYHEAD_ALWAYS
             MENUITEM "Use &Classic Playback Controls", IDM_LOCKSCROLL
-            MENUITEM "Always &Follow Playhead",     IDM_FOLLOWSCROLL
             MENUITEM "Extend &Note Heads",          IDM_NOTE_ENLARGE
             MENUITEM "Slide &Overlapping Notes",    IDM_SLIDEOVERLAPNOTES
             MENUITEM "Show &All Channels",          IDM_DRAWDOUBLE

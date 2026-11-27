@@ -906,7 +906,7 @@ int APIENTRY WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPTSTR dropfile
 
 	sAlwaysShowPlayhead = GetPrivateProfileInt(MAIN_WINDOW, "AlwaysShowPlayhead", 1, app_path);
 
-	sFollowScroll = GetPrivateProfileInt(MAIN_WINDOW, "FollowScroll", 0, app_path);
+	sFollowScroll = false;//GetPrivateProfileInt(MAIN_WINDOW, "FollowScroll", 0, app_path);
 
 	sUseSpecialPaste = GetPrivateProfileInt(MAIN_WINDOW, "UseSpecialPaste", 0, app_path);
 
@@ -916,8 +916,8 @@ int APIENTRY WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPTSTR dropfile
 
 	EnableMenuItem(hMenu, IDM_SMOOTHSCROLL, MF_BYCOMMAND | (lockScrollToSong ? MF_ENABLED : MF_GRAYED));
 
-	CheckMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (sFollowScroll ? MFS_CHECKED : MFS_UNCHECKED));
-	EnableMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (!lockScrollToSong ? MF_ENABLED : MF_GRAYED));
+	//CheckMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (sFollowScroll ? MFS_CHECKED : MFS_UNCHECKED));
+	//EnableMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (!lockScrollToSong ? MF_ENABLED : MF_GRAYED));
 
 	CheckMenuItem(hMenu, IDM_PLAYHEAD_ALWAYS, MF_BYCOMMAND | (sAlwaysShowPlayhead ? MFS_CHECKED : MFS_UNCHECKED));
 	EnableMenuItem(hMenu, IDM_PLAYHEAD_ALWAYS, MF_BYCOMMAND | ((!sSmoothScroll && lockScrollToSong) ? MF_ENABLED : MF_GRAYED));
@@ -1996,11 +1996,11 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam)
 			UpdateStatusBar(true);
 
 			EnableMenuItem(hMenu, IDM_PLAYHEAD_ALWAYS, MF_BYCOMMAND | ((!sSmoothScroll && lockScrollToSong) ? MF_ENABLED : MF_GRAYED));
-			EnableMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (!lockScrollToSong ? MF_ENABLED : MF_GRAYED));
+			//EnableMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (!lockScrollToSong ? MF_ENABLED : MF_GRAYED));
 			EnableMenuItem(hMenu, IDM_SMOOTHSCROLL, MF_BYCOMMAND | (lockScrollToSong ? MF_ENABLED : MF_GRAYED));
 			break;
 		}
-		case IDM_FOLLOWSCROLL: {
+		/*case IDM_FOLLOWSCROLL: {
 			hMenu = GetMenu(hWnd);
 
 			sFollowScroll = !sFollowScroll;
@@ -2011,7 +2011,7 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam)
 			UpdateToolbarStatus();
 			UpdateStatusBar(true);
 			break;
-		}
+		}*/
 		case IDC_TOGGLEFOLLOW: {
 			followPlayhead = !followPlayhead;
 			UpdateToolbarStatus();
@@ -2483,7 +2483,7 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam)
 		case IDM_SMOOTHSCROLL:      SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Scroll by steps while the song is playing"); break;
 		case IDM_PLAYHEAD_ALWAYS:   SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Show the current step as a line while the song is playing"); break;
 		case IDM_LOCKSCROLL:        SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Hide the timeline bar and use scrolling as the playhead"); break;
-		case IDM_FOLLOWSCROLL:      SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Follow the playhead while the song is playing"); break;
+		//case IDM_FOLLOWSCROLL:      SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Follow the playhead while the song is playing"); break;
 		case IDM_NOTE_ENLARGE:      SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Enlarge note heads while zoomed out"); break;
 		case IDM_SLIDEOVERLAPNOTES: SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Shift overlapping notes on other channels"); break;
 		case IDM_DRAWDOUBLE:        SendMessage(hwndStatus, SB_SETTEXT, 0, (LPARAM)"Show ghost notes from melody or percussion channels"); break;

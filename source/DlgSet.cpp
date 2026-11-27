@@ -2198,7 +2198,7 @@ BOOL CALLBACK DialogPrefsGeneral(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 			UpdateStatusBar(true);
 
 			EnableMenuItem(hMenu, IDM_PLAYHEAD_ALWAYS, MF_BYCOMMAND | ((!sSmoothScroll && lockScrollToSong) ? MF_ENABLED : MF_GRAYED));
-			EnableMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (!lockScrollToSong ? MF_ENABLED : MF_GRAYED));
+			//EnableMenuItem(hMenu, IDM_FOLLOWSCROLL, MF_BYCOMMAND | (!lockScrollToSong ? MF_ENABLED : MF_GRAYED));
 			EnableMenuItem(hMenu, IDM_SMOOTHSCROLL, MF_BYCOMMAND | (lockScrollToSong ? MF_ENABLED : MF_GRAYED));
 
 			GetDlgItemText(hdwnd, IDC_DEFAUTHOR, gArtistName, 0x20 + 1);
@@ -2551,11 +2551,11 @@ BOOL CALLBACK DialogPrefsSoundbanks(HWND hdwnd, UINT message, WPARAM wParam, LPA
 	return 0;
 }
 // These line up with the enum order
-static bool legacyInvert[10] = { 0, 0, 0, 1, 1, 1, 0, 0, 0, 0 };
+static bool legacyInvert[10] = { 0, 0, 0, 1, 1, 1, 0, 0, 0, 1 };
 static int legacyCheckboxes[10] = {
 	IDC_OLDVOL, IDC_OLDFREQ, IDC_ORG10NOTECHANGE, IDC_ORG10VOLUMEBUG,
-	IDC_FIXPI, IDC_FIXVOL, IDC_DEFPERC, IDC_MUTEUI, IDC_NOVOLRAMP,
-	IDC_LOWSNAREFREQUENCY
+	IDC_FIXPI, IDC_FIXVOL, IDC_DEFPERC, IDC_NOVOLRAMP,
+	IDC_LOWSNAREFREQUENCY, IDC_DSOUNDPLAYBACK
 };
 static const char* legacyTooltips[10] = {
 	"From OrgMaker only: Volume was calculated differently and was much louder.",
@@ -2564,10 +2564,10 @@ static const char* legacyTooltips[10] = {
 	"From OrgMaker 1.0, 1.1: Volume events while no note was playing could affect the volume of other channels.",
 	"From Cave Story: Pizzicato functionality was broken.",
 	"From Cave Story, OrgView: Volume events at the end of a song would sometimes not work.",
-	"From Cave Story: The percussion instruments were hard-coded.",
-	"From Cave Story: Channels U and I did not work.",
+	"From Cave Story: The percussion instruments were hard-coded, so every song used the defaults.",
 	"Disable volume ramping, resulting in a click when volumes are changed.",
 	"Disable interpolation, resulting in a much harsher sound.",
+	"Emulate DirectSound's 10ms timing quantization, and a bug where looped sounds would not stop in specific cases.",
 };
 BOOL CALLBACK DialogPrefsLegacy(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam) {
 	int i, j;
@@ -2594,9 +2594,9 @@ BOOL CALLBACK DialogPrefsLegacy(HWND hdwnd, UINT message, WPARAM wParam, LPARAM 
 			case IDC_FIXPI:
 			case IDC_OLDVOL:
 			case IDC_DEFPERC:
-			case IDC_MUTEUI:
 			case IDC_NOVOLRAMP:
-			case IDC_LOWSNAREFREQUENCY: {
+			case IDC_LOWSNAREFREQUENCY:
+			case IDC_DSOUNDPLAYBACK: {
 				PropSheet_Changed(GetParent(hdwnd), hdwnd);
 				break;
 			}
