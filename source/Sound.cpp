@@ -454,7 +454,7 @@ void S_SetOrganyaTimer(unsigned short timer)
 	organya_timer = timer;
 	organya_countdown = 0;
 	// Just set it. This value isn't used if dsound bugs are off
-	organya_samples = (((timer / 10) * 10) * output_frequency) / 1000;
+	organya_samples = timer == 0 ? 0 : (((timer - 1) / 10 * 10) * output_frequency) / 1000;
 
 	ma_mutex_unlock(&organya_mutex);
 }
