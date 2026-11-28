@@ -453,7 +453,7 @@ void S_SetOrganyaTimer(unsigned short timer)
 
 	organya_timer = timer;
 	organya_countdown = 0;
-	organya_samples = 0;
+	organya_samples = (organya_timer * output_frequency) / 1000;
 
 	ma_mutex_unlock(&organya_mutex);
 }
@@ -1404,7 +1404,7 @@ void SetupExportBuffer(unsigned long sample_rate, size_t frames_total, size_t fa
 
 	organya_timer = mi.wait;
 	organya_countdown = 0;
-	organya_samples = 0;
+	organya_samples = (organya_timer * output_frequency) / 1000;
 
 	totalFrames = frames_total;
 	fadeFrames = fade_frames;
