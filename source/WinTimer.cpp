@@ -9,6 +9,7 @@
 #include "DefOrg.h"
 #include "OrgData.h"
 #include "Sound.h"
+#include "Timer.h"
 
 //エラーチェックマクロ
 //#define MMInspect(ret)  if((ret) != TIMERR_NOERROR) return FALSE;
@@ -17,10 +18,7 @@
 //プロトタイプ宣言
 /*■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■*/
 
-BOOL InitMMTimer();
-BOOL StartTimer(DWORD dwTimer);
 //VOID CALLBACK TimerProc(UINT uTID,UINT uMsg,DWORD dwUser,DWORD dwParam1,DWORD dwParam2);
-BOOL QuitMMTimer();
 
 /*■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■*/
 //グローバル変数
@@ -53,7 +51,7 @@ BOOL InitMMTimer()
 //タイマーを起動する。
 //dwTimer   設定するタイマー間隔
 /*■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■*/
-BOOL StartTimer(DWORD dwTimer)
+BOOL StartTimer(DWORD dwTimer, DWORD dwSteps)
 {
 	/*MMRESULT ret = NULL;
 	ExactTime = dwTimer;
@@ -69,7 +67,7 @@ BOOL StartTimer(DWORD dwTimer)
 	if(ret != TIMERR_NOERROR) return FALSE;
 	return TRUE;*/
 
-	S_SetOrganyaTimer(dwTimer);
+	S_SetOrganyaTimer(dwTimer, dwSteps);
 	return TRUE;
 }
 /*■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■*/
@@ -105,6 +103,6 @@ BOOL QuitMMTimer()
 	if((ret) != TIMERR_NOERROR) return FALSE;
 	return TRUE;*/
 
-	S_SetOrganyaTimer(0);
+	S_SetOrganyaTimer(0, 0);
 	return TRUE;
 }

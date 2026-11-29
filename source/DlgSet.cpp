@@ -1628,8 +1628,8 @@ BOOL CALLBACK DialogWavExport(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lP
 				samples = repeat * ((mi.wait * sample_rate) / 1000U);
 			} else {
 				repeat++;
-				samples = (mi.wait * repeat - 1U) / 10U * 10U;
-				samples -= (mi.wait - 1U) / 10U * 10U;
+				samples = (mi.wait * repeat + 9U) / 10U * 10U;
+				samples -= (mi.wait + 9U) / 10U * 10U;
 				samples = (samples / 10U) * (sample_rate / 100U);
 			}
 			samples += (fade_mseconds * sample_rate) / 1000U;

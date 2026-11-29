@@ -447,14 +447,20 @@ static void S_MixSounds(float* stream, size_t frames_total) {
 	}
 }
 
-void S_SetOrganyaTimer(unsigned short timer)
+void S_SetOrganyaTimer(unsigned short timer, unsigned long steps)
 {
 	ma_mutex_lock(&organya_mutex);
 
 	organya_timer = timer;
 	organya_countdown = 0;
-	// Just set it. This value isn't used if dsound bugs are off
-	organya_samples = timer == 0 ? 0 : ((timer - 1) / 10 * 10);
+	if (timer > 0) {
+		uint32_t rem = ((steps % 10) * (timer % 10)) % 10;
+		if (timer >= 10) {
+			organya_samples = (timer + 9) - ((timer + 9 + rem) % 10);
+		} else {
+			organya_samples = (rem == 0) ? 10 : (10 - rem);
+		}
+	}
 
 	ma_mutex_unlock(&organya_mutex);
 }
@@ -515,11 +521,11 @@ static void S_Callback(ma_device* device, void* output_stream, const void* input
 						organya_countdown = (organya_timer * output_frequency) / 1000;
 						org_data.PlayData();
 					} else {
-						organya_samples += 10;
 						while (organya_samples >= organya_timer) {
 							org_data.PlayData();
 							organya_samples -= organya_timer;
 						}
+						organya_samples += 10;
 						organya_countdown += output_frequency / 100;
 					}
 				}
@@ -866,7 +872,7 @@ void ResumeOrganObject(unsigned char key, char track, DWORD freq, bool pipi, int
 		sound->position = (int)fpos;
 		sound->sub_position = fpos - sound->position;
 
-		sound->looping = !pipi || gCompatFlags & COMPAT_CS_PIZZICATO;
+		sound->looping = !pipi || (gCompatFlags & COMPAT_CS_PIZZICATO);
 		sound->stop_in = 0;
 
 		if (!sound->looping && sound->position >= sound->frames) {
@@ -907,7 +913,7 @@ void PlayOrganObject(unsigned char key, int mode,char track,DWORD freq, bool pip
 			break;
 		case 2: // •à‚©‚¹’âŽ~
 			if(old_key[track] != 255){
-				if (!pipi || gCompatFlags & COMPAT_CS_PIZZICATO)
+				if (!pipi || (gCompatFlags & COMPAT_CS_PIZZICATO))
 					S_PlaySound(lpORGANBUFFER[track][old_key[track] / 12][key_twin[track]], false);
 				old_key[track] = 255;
 			}
@@ -915,23 +921,23 @@ void PlayOrganObject(unsigned char key, int mode,char track,DWORD freq, bool pip
 		case -1:
 			if(old_key[track] == 255){//V‹K–Â‚ç‚·
 				ChangeOrganFrequency(key%12,track,freq);//Žü”g”‚ðÝ’è‚µ‚Ä
-				S_PlaySound(lpORGANBUFFER[track][key / 12][key_twin[track]], !pipi || gCompatFlags & COMPAT_CS_PIZZICATO);
+				S_PlaySound(lpORGANBUFFER[track][key / 12][key_twin[track]], !pipi || (gCompatFlags & COMPAT_CS_PIZZICATO));
 				old_key[track] = key;
 				key_on[track] = 1;
 			}else if(key_on[track] == 1 && old_key[track] == key){//“¯‚¶‰¹
 				//¡‚È‚Á‚Ä‚¢‚é‚Ì‚ð•à‚©‚¹’âŽ~
-				if (!pipi || gCompatFlags & COMPAT_CS_PIZZICATO)
+				if (!pipi || (gCompatFlags & COMPAT_CS_PIZZICATO))
 					S_PlaySound(lpORGANBUFFER[track][old_key[track] / 12][key_twin[track]], false);
 				key_twin[track] ^= 1;
 
-				S_PlaySound(lpORGANBUFFER[track][key / 12][key_twin[track]], !pipi || gCompatFlags & COMPAT_CS_PIZZICATO);
+				S_PlaySound(lpORGANBUFFER[track][key / 12][key_twin[track]], !pipi || (gCompatFlags & COMPAT_CS_PIZZICATO));
 			}else{//ˆá‚¤‰¹‚ð–Â‚ç‚·‚È‚ç
-				if (!pipi|| gCompatFlags & COMPAT_CS_PIZZICATO)
+				if (!pipi|| (gCompatFlags & COMPAT_CS_PIZZICATO))
 					S_PlaySound(lpORGANBUFFER[track][old_key[track] / 12][key_twin[track]], false);
 				if (!(gCompatFlags & COMPAT_1_0_NOTE_CHANGE)) key_twin[track] ^= 1;
 
 				ChangeOrganFrequency(key%12,track,freq);//Žü”g”‚ðÝ’è‚µ‚Ä
-				S_PlaySound(lpORGANBUFFER[track][key / 12][key_twin[track]], !pipi || gCompatFlags & COMPAT_CS_PIZZICATO);
+				S_PlaySound(lpORGANBUFFER[track][key / 12][key_twin[track]], !pipi || (gCompatFlags & COMPAT_CS_PIZZICATO));
 				old_key[track] = key;
 			}
 			break;
@@ -1404,7 +1410,7 @@ void SetupExportBuffer(unsigned long sample_rate, size_t frames_total, size_t fa
 
 	organya_timer = mi.wait;
 	organya_countdown = 0;
-	organya_samples = mi.wait == 0 ? 0 : ((mi.wait - 1) / 10 * 10);
+	organya_samples = (mi.wait + 9) - ((mi.wait + 9) % 10);
 
 	totalFrames = frames_total;
 	fadeFrames = fade_frames;
@@ -1456,11 +1462,11 @@ void ExportOrganyaBuffer(float* output_stream, size_t do_frames) {
 				organya_countdown = (organya_timer * output_frequency) / 1000;
 				org_data.PlayData();
 			} else {
-				organya_samples += 10;
 				while (organya_samples >= organya_timer) {
 					org_data.PlayData();
 					organya_samples -= organya_timer;
 				}
+				organya_samples += 10;
 				organya_countdown += output_frequency / 100;
 			}
 			const unsigned int frames_to_do = MIN(organya_countdown, do_frames - frames_done);

@@ -68,7 +68,7 @@ void SetMutedTrack(void);
 void Rxo_PlayKey(unsigned char key,char track,DWORD freq, int Phase);
 void Rxo_StopKey(unsigned char key,char track, int Phase);
 
-void S_SetOrganyaTimer(unsigned short timer);
+void S_SetOrganyaTimer(unsigned short timer, unsigned long steps);
 
 void SetupExportBuffer(unsigned long sample_rate, size_t frames_total, size_t fade_frames);
 void EndExportBuffer(void);

@@ -161,6 +161,7 @@ void StartPlayingSong(long pos) {
 			else {
 				org_data.GetPlayPos(&hp, NULL);
 			}
+			pos = hp;
 			org_data.SetPlayPointer(hp);
 		}
 		else {
@@ -169,7 +170,7 @@ void StartPlayingSong(long pos) {
 		
 		InitMMTimer();
 		org_data.GetMusicInfo(&mi);
-		StartTimer(mi.wait);
+		StartTimer(mi.wait, pos);
 
 		// Set up mid note track stuff
 		if (gPlayMidNote) {
@@ -181,8 +182,8 @@ void StartPlayingSong(long pos) {
 				unsigned char pan = PANDUMMY;
 
 				// Pizzicato channels still have weird behavior that this doesn't account for,
-				// but I'm not gonna fix it because I don't feel like it
-				NOTELIST* note = mi.tdata[i].pipi ? org_data.FindLastOrgNoteKey(i, play_p) : org_data.FindOrgNoteLength(i, play_p);
+				// but I'm not gonna fix it because I don't feel like it and it's barely noticeable
+				NOTELIST* note = (mi.tdata[i].pipi && !(gCompatFlags & COMPAT_CS_PIZZICATO)) ? org_data.FindLastOrgNoteKey(i, play_p) : org_data.FindOrgNoteLength(i, play_p);
 				if (note != NULL && note->x < play_p && (org_data.mute[i] == 0 || gPlayMidNote)) {
 					unsigned char y = note->y;
 
