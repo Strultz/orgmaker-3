@@ -1611,6 +1611,7 @@ BOOL CALLBACK DialogWavExport(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lP
 				return 1;
 			}
 			if (fade_mseconds < 0) fade_mseconds = 0;
+			if (fade_mseconds > 60000) fade_mseconds = 60000;
 
 			res = GetFileNameExportWav(hdwnd, MessageString[IDS_STRING124], strPath); // "WAV Export"
 			if (res == MSGCANCEL) return 1;
@@ -1621,7 +1622,17 @@ BOOL CALLBACK DialogWavExport(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lP
 			EndDialog(hdwnd, 0);
 
 			org_data.GetMusicInfo(&mi, 1);
-			unsigned int samples = ((mi.wait * sample_rate) / 1000) * (mi.end_x + ((mi.end_x - mi.repeat_x) * loop_count)) + (fade_mseconds * sample_rate / 1000);
+			unsigned int samples;
+			unsigned int repeat = (mi.end_x + ((mi.end_x - mi.repeat_x) * loop_count));
+			if (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) {
+				samples = repeat * ((mi.wait * sample_rate) / 1000U);
+			} else {
+				repeat++;
+				samples = (mi.wait * repeat - 1U) / 10U * 10U;
+				samples -= (mi.wait - 1U) / 10U * 10U;
+				samples = (samples / 10U) * (sample_rate / 100U);
+			}
+			samples += (fade_mseconds * sample_rate) / 1000U;
 			
 			if (separateChannels) {
 				for (int i = 0; i < MAXTRACK; ++i) {

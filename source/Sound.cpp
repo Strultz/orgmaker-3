@@ -454,7 +454,7 @@ void S_SetOrganyaTimer(unsigned short timer)
 	organya_timer = timer;
 	organya_countdown = 0;
 	// Just set it. This value isn't used if dsound bugs are off
-	organya_samples = timer == 0 ? 0 : (((timer - 1) / 10 * 10) * output_frequency) / 1000;
+	organya_samples = timer == 0 ? 0 : ((timer - 1) / 10 * 10);
 
 	ma_mutex_unlock(&organya_mutex);
 }
@@ -515,11 +515,10 @@ static void S_Callback(ma_device* device, void* output_stream, const void* input
 						organya_countdown = (organya_timer * output_frequency) / 1000;
 						org_data.PlayData();
 					} else {
-						unsigned long time = (organya_timer * output_frequency) / 1000;
-						organya_samples += output_frequency / 100;
-						while (organya_samples >= time) {
+						organya_samples += 10;
+						while (organya_samples >= organya_timer) {
 							org_data.PlayData();
-							organya_samples -= time;
+							organya_samples -= organya_timer;
 						}
 						organya_countdown += output_frequency / 100;
 					}
@@ -1405,7 +1404,7 @@ void SetupExportBuffer(unsigned long sample_rate, size_t frames_total, size_t fa
 
 	organya_timer = mi.wait;
 	organya_countdown = 0;
-	organya_samples = (((mi.wait / 10) * 10) * output_frequency) / 1000;
+	organya_samples = mi.wait == 0 ? 0 : ((mi.wait - 1) / 10 * 10);
 
 	totalFrames = frames_total;
 	fadeFrames = fade_frames;
@@ -1457,11 +1456,10 @@ void ExportOrganyaBuffer(float* output_stream, size_t do_frames) {
 				organya_countdown = (organya_timer * output_frequency) / 1000;
 				org_data.PlayData();
 			} else {
-				unsigned long time = (organya_timer * output_frequency) / 1000;
-				organya_samples += output_frequency / 100;
-				while (organya_samples >= time) {
+				organya_samples += 10;
+				while (organya_samples >= organya_timer) {
 					org_data.PlayData();
-					organya_samples -= time;
+					organya_samples -= organya_timer;
 				}
 				organya_countdown += output_frequency / 100;
 			}
