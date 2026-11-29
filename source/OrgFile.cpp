@@ -250,9 +250,13 @@ bool OrgData::ReadSegment(FILE *fp) {
 	size_t read = fread(&pass_check[0], sizeof(char), 4, fp);
 	read += fread(&len, sizeof(uint32_t), 1, fp);
 
-	if (read == 5 && !memcmp(pass_check, "DEFS", 4)) {
+	if (read != 5) {
+		return false;
+	}
+
+	if (!memcmp(pass_check, "DEFS", 4)) {
 		if (len != MAXTRACK * 2) {
-			return false;
+			goto skip;
 		}
 
 		fread(def_volume, sizeof(unsigned char), MAXTRACK, fp);
@@ -261,7 +265,10 @@ bool OrgData::ReadSegment(FILE *fp) {
 		return true;
     }
 
-    return false;
+skip:
+    // Skip bad or unknown segment, but keep reading
+    fseek(fp, len, SEEK_CUR);
+    return true;
 }
 
 BOOL OrgData::LoadMusicData(void)
