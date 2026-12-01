@@ -1458,16 +1458,18 @@ void ExportOrganyaBuffer(float* output_stream, size_t do_frames) {
 			ma_mutex_unlock(&mutex);
 		}
 		else {
-			if (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) {
-				organya_countdown = (organya_timer * output_frequency) / 1000;
-				org_data.PlayData();
-			} else {
-				while (organya_samples >= organya_timer) {
+			if (organya_countdown == 0) {
+				if (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) {
+					organya_countdown = (organya_timer * output_frequency) / 1000;
 					org_data.PlayData();
-					organya_samples -= organya_timer;
+				} else {
+					while (organya_samples >= organya_timer) {
+						org_data.PlayData();
+						organya_samples -= organya_timer;
+					}
+					organya_samples += 10;
+					organya_countdown += output_frequency / 100;
 				}
-				organya_samples += 10;
-				organya_countdown += output_frequency / 100;
 			}
 			const unsigned int frames_to_do = MIN(organya_countdown, do_frames - frames_done);
 			ma_mutex_lock(&mutex);
