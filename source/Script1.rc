@@ -855,23 +855,6 @@ BEGIN
         MENUITEM "&Themes...\tCtrl+Alt+T",      IDM_DLGTHEMES
         MENUITEM "Sound&banks...\tCtrl+Alt+S",  IDM_DLGWAVEDBS
         MENUITEM "&Metronome",                  IDM_METRONOME
-        POPUP "O&ld Preferences"
-        BEGIN
-            MENUITEM "Confirm &Unsaved Changes",    IDM_CHANGEFINISH
-            MENUITEM "Auto&matically Check for Updates", IDM_AUTOCHECKUPDATES
-            MENUITEM SEPARATOR
-            MENUITEM "Allow &Keyboard During Playback", IDM_ENABLEPLAYING
-            MENUITEM "Playback &Smooth Scrolling",  IDM_SMOOTHSCROLL
-            MENUITEM "Sho&w Playback Step",         IDM_PLAYHEAD_ALWAYS
-            MENUITEM "Use &Classic Playback Controls", IDM_LOCKSCROLL
-            MENUITEM "Extend &Note Heads",          IDM_NOTE_ENLARGE
-            MENUITEM "Slide &Overlapping Notes",    IDM_SLIDEOVERLAPNOTES
-            MENUITEM "Show &All Channels",          IDM_DRAWDOUBLE
-            MENUITEM "&Highlight Playing Notes",    IDM_NOTE_HIGHLIGHT
-            MENUITEM "Always Use &Paste Special Settings", IDM_USESPECIALPASTE
-            MENUITEM SEPARATOR
-            MENUITEM "&Resume Notes After Head",    IDM_PLAY_NOTES_MID
-        END
     END
     POPUP "&Help"
     BEGIN

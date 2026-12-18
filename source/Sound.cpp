@@ -613,14 +613,14 @@ static bool OpenDevice() {
 static void CloseDevice() {
 	if (!gDeviceInitialized) return;
 
+	ma_device_stop(&device);
 	ma_device_uninit(&device);
 	gDeviceInitialized = false;
 }
 
 bool RestartDevice() {
-	ma_device_stop(&device);
 	CloseDevice();
-
+	S_ResetSounds();
 	if (OpenDevice()) {
 		ma_device_start(&device);
 		return true;
