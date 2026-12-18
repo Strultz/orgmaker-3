@@ -12,7 +12,7 @@
 
 extern char timer_sw;
 extern bool lockScrollToSong;
-extern bool sFollowScroll;
+extern bool sAutoFollow;
 extern bool followPlayhead;
 extern int NoteWidth;
 
@@ -128,7 +128,7 @@ void ScrollData::HorzScrollProc(short mode, long scroll){
 	org_data.GetMusicInfo(&mi);
 
 	if (timer_sw != 0) {
-		if (lockScrollToSong || sFollowScroll) {
+		if (lockScrollToSong || !sAutoFollow) {
 			return;
 		}
 		followPlayhead = false;
@@ -290,7 +290,7 @@ void ScrollData::WheelScrollProc(LPARAM lParam, WPARAM wParam){
 	if(zDelta<0){
 		if (fwKeys & MK_SHIFT) {
 			if (timer_sw != 0) {
-				if (lockScrollToSong || sFollowScroll) {
+				if (lockScrollToSong || !sAutoFollow) {
 					return;
 				}
 				followPlayhead = false;
@@ -307,7 +307,7 @@ void ScrollData::WheelScrollProc(LPARAM lParam, WPARAM wParam){
 	}else{
 		if(fwKeys & MK_SHIFT) {
 			if (timer_sw != 0) {
-				if (lockScrollToSong || sFollowScroll) {
+				if (lockScrollToSong || !sAutoFollow) {
 					return;
 				}
 				followPlayhead = false;
@@ -346,7 +346,7 @@ void ScrollData::KeyScroll(int iDirection)
 		break;
 	case DIRECTION_LEFT:
 		if (timer_sw != 0) {
-			if (lockScrollToSong || sFollowScroll) {
+			if (lockScrollToSong || !sAutoFollow) {
 				return;
 			}
 			followPlayhead = false;
@@ -356,7 +356,7 @@ void ScrollData::KeyScroll(int iDirection)
 		break;
 	case DIRECTION_RIGHT:
 		if (timer_sw != 0) {
-			if (lockScrollToSong || sFollowScroll) {
+			if (lockScrollToSong || !sAutoFollow) {
 				return;
 			}
 			followPlayhead = false;

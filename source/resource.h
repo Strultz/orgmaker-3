@@ -925,13 +925,14 @@
 #define IDM_USESPECIALPASTE             40384
 #define IDM_SONG_REPEATSELECT           40385
 #define IDM_SAVE_NOEXTRAS               40386
+#define IDC_RESUMENOTES                 40387
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        275
-#define _APS_NEXT_COMMAND_VALUE         40387
+#define _APS_NEXT_COMMAND_VALUE         40388
 #define _APS_NEXT_CONTROL_VALUE         1338
 #define _APS_NEXT_SYMED_VALUE           101
 #endif

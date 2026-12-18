@@ -112,8 +112,8 @@ int WWidth = WINDOWWIDTH, WHeight = WINDOWHEIGHT;
 int realWidth = WINDOWWIDTH;
 int realHeight = WINDOWHEIGHT;
 
-static int realAreaWidth = WINDOWWIDTH;
-static int realAreaHeight = WINDOWHEIGHT;
+int realAreaWidth = WINDOWWIDTH;
+int realAreaHeight = WINDOWHEIGHT;
 
 long gClickedPos = 0;
 
@@ -134,8 +134,8 @@ char TrackN[] = "12345678QWERTYUI";
 int sMetronome = 0;
 int sSmoothScroll = 0;
 bool sAlwaysShowPlayhead = true;
-bool sFollowScroll = false;
 bool sUseSpecialPaste = false;
+bool sAutoFollow = true;
 
 extern int volChangeLength;
 extern bool volChangeUseNoteLength;
@@ -243,7 +243,7 @@ void UpdateToolbarStatus(bool updcheck) {
 		}
 		else {
 			for (int i = 0; i < 4; ++i) {
-				SendMessage(hwndToolbar, TB_ENABLEBUTTON, playbar_controls_toolbar[i], enabled || !sFollowScroll);
+				SendMessage(hwndToolbar, TB_ENABLEBUTTON, playbar_controls_toolbar[i], enabled);
 			}
 			//SendMessage(hwndToolbar, TB_ENABLEBUTTON, IDC_START, enabled || !sFollowScroll);
 			//SendMessage(hwndToolbar, TB_ENABLEBUTTON, IDC_END, enabled || !sFollowScroll);
@@ -287,7 +287,7 @@ void UpdateToolbarStatus(bool updcheck) {
 	EnableMenuItem(GetMenu(hWnd), IDM_LOUPE_PLUS, NoteWidth < 16 ? MF_ENABLED : MF_GRAYED);
 
 	SendMessage(hwndToolbar, TB_CHECKBUTTON, IDC_TOGGLEFOLLOW, followPlayhead);
-	SendMessage(hwndToolbar, TB_ENABLEBUTTON, IDC_TOGGLEFOLLOW, !lockScrollToSong && !sFollowScroll);
+	SendMessage(hwndToolbar, TB_ENABLEBUTTON, IDC_TOGGLEFOLLOW, !lockScrollToSong);
 
 	for (int i = 0; i < MAXTRACK; ++i) {
 		SendMessage(hwndTrackbar, TB_CHECKBUTTON, iChgTrackBtn[i], org_data.track == i);
@@ -606,10 +606,6 @@ static LRESULT CALLBACK SplashWndProc(HWND hwnd, UINT message, WPARAM wParam, LP
 	return DefWindowProc(hwnd, message, wParam, lParam);
 }
 
-static ma_device_id* GetUserDevice(void) {
-	return NULL;
-}
-
 // Oops!
 LONG WINAPI OrgCrashHandler(EXCEPTION_POINTERS* ep) {
 	MessageBox(NULL, "A fatal error has occurred. The program will now exit.", "OrgMaker Crash", MB_OK | MB_ICONERROR);
@@ -825,16 +821,14 @@ int APIENTRY WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPTSTR dropfile
 	}
 
 //Sound initialization ///////
-	if (!InitDirectSound(hWnd, GetUserDevice())) {
-		MessageBox(hWnd, "Sound engine failed to initalize.", "OrgMaker Error", MB_ICONERROR | MB_OK);
-		QuitMMTimer();
-		EndGDI();
-		if (hwndRebar) DestroyWindow(hwndRebar);
-		DestroyWindow(hwndStatus);
-		DestroyWindow(hwndArea);
-		DestroyWindow(hWnd);
-		DeinitMAContext();
-		return 1;
+	GetPrivateProfileString(MAIN_WINDOW, "AudioDevice", NULL, gAudioSettings.device, sizeof(gAudioSettings.device), app_path);
+	gAudioSettings.sampleRate = GetPrivateProfileInt(MAIN_WINDOW, "SampleRate", 48000, app_path);
+	gAudioSettings.bufferMs = GetPrivateProfileInt(MAIN_WINDOW, "BufferSize", 10, app_path);
+	gAudioSettings.volume = GetPrivateProfileInt(MAIN_WINDOW, "OutputVolume", 100, app_path);
+	gAudioSettings.mono = GetPrivateProfileInt(MAIN_WINDOW, "MonoOutput", 0, app_path) != 0;
+	gAudioSettings.volume = gAudioSettings.volume < 0 ? 0 : (gAudioSettings.volume > 100 ? 100 : gAudioSettings.volume);
+	if (!InitDirectSound(hWnd)) {
+		MessageBox(hWnd, "Unable to open audio device", "Error", MB_ICONERROR | MB_OK);
 	}
 	LoadWaveData100(gSelectedWave); // Load the current soundbank, or the default
 	scr_data.InitScroll();
@@ -906,7 +900,8 @@ int APIENTRY WinMain(HINSTANCE hInstance,HINSTANCE hPrevInstance,LPTSTR dropfile
 
 	sAlwaysShowPlayhead = GetPrivateProfileInt(MAIN_WINDOW, "AlwaysShowPlayhead", 1, app_path);
 
-	sFollowScroll = false;//GetPrivateProfileInt(MAIN_WINDOW, "FollowScroll", 0, app_path);
+	//sFollowScroll = false;//GetPrivateProfileInt(MAIN_WINDOW, "FollowScroll", 0, app_path);
+	sAutoFollow = GetPrivateProfileInt(MAIN_WINDOW, "AutoFollow", 1, app_path);
 
 	sUseSpecialPaste = GetPrivateProfileInt(MAIN_WINDOW, "UseSpecialPaste", 0, app_path);
 
@@ -2943,14 +2938,22 @@ void SaveIniFile()
 	WritePrivateProfileString(MAIN_WINDOW, "NoteHighlights", num_buf, app_path);
 	wsprintf(num_buf, "%d", lockScrollToSong);
 	WritePrivateProfileString(MAIN_WINDOW, "LockScrollToSong", num_buf, app_path);
-	wsprintf(num_buf, "%d", sFollowScroll);
-	WritePrivateProfileString(MAIN_WINDOW, "FollowScroll", num_buf, app_path);
+	wsprintf(num_buf, "%d", sAutoFollow);
+	WritePrivateProfileString(MAIN_WINDOW, "AutoFollow", num_buf, app_path);
 	wsprintf(num_buf, "%d", sUseSpecialPaste);
 	WritePrivateProfileString(MAIN_WINDOW, "UseSpecialPaste", num_buf, app_path);
 	wsprintf(num_buf, "%d", gKeepClickedPos);
 	WritePrivateProfileString(MAIN_WINDOW, "KeepClickedPos", num_buf, app_path);
 	wsprintf(num_buf, "%d", gCompatFlags);
 	WritePrivateProfileString(MAIN_WINDOW, "CompatFlags", num_buf, app_path);
+	WritePrivateProfileString(MAIN_WINDOW, "AudioDevice", gAudioSettings.device, app_path);
+	wsprintf(num_buf, "%u", gAudioSettings.sampleRate);
+	WritePrivateProfileString(MAIN_WINDOW, "SampleRate", num_buf, app_path);
+	wsprintf(num_buf, "%u", gAudioSettings.bufferMs);
+	WritePrivateProfileString(MAIN_WINDOW, "BufferSize", num_buf, app_path);
+	wsprintf(num_buf, "%d", gAudioSettings.volume);
+	WritePrivateProfileString(MAIN_WINDOW, "OutputVolume", num_buf, app_path);
+	WritePrivateProfileString(MAIN_WINDOW, "MonoOutput", gAudioSettings.mono ? "1" : "0", app_path);
 	WritePrivateProfileString(MAIN_WINDOW, "DefaultArtist", gArtistName, app_path);
 	
 	WritePrivateProfileString(MAIN_WINDOW, "CurrentThemePath", gSelectedTheme, app_path);

@@ -15,7 +15,6 @@ extern bool gPlayMidNote;
 extern int sSmoothScroll;
 //extern bool gNoteHighlights;
 extern bool lockScrollToSong;
-extern bool sFollowScroll;
 
 extern HWND hwndToolbar;
 extern int iKeyPushDown[256];
@@ -152,6 +151,11 @@ void StartPlayingSong(long pos) {
 
 	if (!timer_sw) {
 		Rxo_StopAllSoundNow();
+
+		if (!gDeviceInitialized) {
+			MessageBox(hWnd, "Unable to open audio device", "Error", MB_ICONERROR | MB_OK);
+			return;
+		}
 
 		if (pos == -1) {
 			long hp;

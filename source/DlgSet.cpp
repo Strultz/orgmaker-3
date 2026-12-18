@@ -384,6 +384,29 @@ BOOL SetPipiCheck(HWND hdwnd, MUSICINFO *mi)
 
 //曲の設定
 
+
+static void GetGrid(HWND hdwnd,unsigned char *line, unsigned char *dot)
+{
+	int i;
+	i = SendDlgItemMessage(hdwnd, IDD_LB1,LB_GETCURSEL,0,0);
+	if(i>0){
+		*dot = grid[i].dot;
+		*line = grid[i].line;
+	}else{
+		char str[128] = {NULL};
+		long a,b;
+		GetDlgItemText(hdwnd,IDD_GRIDEDIT1,str,3);
+		a = atol(str);
+
+		GetDlgItemText(hdwnd,IDD_GRIDEDIT2,str,3);
+		b = atol(str);
+
+		*line = (unsigned char)a;
+		*dot = (unsigned char)b;
+
+	}
+}
+
 BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	LPNMHDR lpnm;
@@ -404,6 +427,7 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 		//EnableDialogWindow(FALSE);
 		return 1;
 	case WM_COMMAND:
+		org_data.GetMusicInfo(&mi);
 		switch(LOWORD(wParam)){
 		case IDC_RESETBUTTON: {
 			SetDlgItemText(hdwnd, IDD_SETWAIT, "125");
@@ -440,12 +464,24 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 				}
 				PropSheet_Changed(GetParent(hdwnd), hdwnd);
 				gPropChanged = true;
+
+				GetGrid(hdwnd, &mi.line, &mi.dot);
+				GetDlgItemText(hdwnd, IDD_SETWAIT, str, 128);
+
+				iWAIT = atoi(str);
+				iBPM = 0;
+				if (iWAIT > 0 && mi.dot > 0) {
+					iBPM = 60000.0 / (double)(iWAIT * mi.dot);
+				}
+
+				snprintf(str, 128, "%.3f", iBPM);
+
+				updateBPM = true;
+				SetDlgItemText(hdwnd, IDC_BPM, str);
 			}
 			break;
 		case IDC_BPM:
 		case IDD_SETWAIT:
-			org_data.GetMusicInfo(&mi);
-
 			// Update wait when BPM is updated
 			if (LOWORD(wParam) == IDC_BPM && (HIWORD(wParam) == EN_UPDATE || HIWORD(wParam) == EN_KILLFOCUS))
 			{
@@ -507,9 +543,24 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 			}
 
 			// Fallthrough
+		case IDD_GRIDEDIT1: case IDD_GRIDEDIT2:
+			if (HIWORD(wParam) == EN_UPDATE) {
+				GetGrid(hdwnd, &mi.line, &mi.dot);
+				GetDlgItemText(hdwnd, IDD_SETWAIT, str, 128);
+
+				iWAIT = atoi(str);
+				iBPM = 0;
+				if (iWAIT > 0 && mi.dot > 0) {
+					iBPM = 60000.0 / (double)(iWAIT * mi.dot);
+				}
+
+				snprintf(str, 128, "%.3f", iBPM);
+
+				updateBPM = true;
+				SetDlgItemText(hdwnd, IDC_BPM, str);
+			}
 		case IDD_REP_MEAS: case IDD_END_MEAS:
 		case IDD_REP_BEAT: case IDD_END_BEAT:
-		case IDD_GRIDEDIT1: case IDD_GRIDEDIT2:
 			if (HIWORD(wParam) == EN_SETFOCUS) {
 				PostMessage(GetDlgItem(hdwnd, LOWORD(wParam)), EM_SETSEL, 0, -1);
 			} else if (HIWORD(wParam) == EN_UPDATE) {
@@ -533,8 +584,8 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 			if (!SetRepeat(hdwnd, &mi)) {
 				error = true;
 			}
-			SetWindowLong(hdwnd, DWL_MSGRESULT, error);
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
@@ -553,7 +604,7 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 				HWND sw = GetDlgItem(hdwnd, IDD_SETWAIT);
 				SendMessage(sw, WM_COMMAND, MAKEWPARAM(IDD_SETWAIT, EN_KILLFOCUS), (LPARAM)sw);
 			}
-			return error;
+			return TRUE;
 		}
 		case UDN_DELTAPOS: {
 			LPNMUPDOWN lud = (LPNMUPDOWN)lParam;
@@ -961,7 +1012,7 @@ BOOL CALLBACK DialogWave(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam)
 		case PSN_KILLACTIVE: {
 			bool error = false;
 			SetWindowLong(hdwnd, DWL_MSGRESULT, error);
-			return error;
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
@@ -989,7 +1040,7 @@ BOOL CALLBACK DialogWave(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 				SetMutedTrack();
 			}
-			return error;
+			return TRUE;
 		}
 		case PSN_QUERYCANCEL: {
 			org_data.GetMusicInfo(&mi);
@@ -1099,7 +1150,7 @@ BOOL CALLBACK DialogPerc(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam)
 			}
 
 			SetWindowLong(hdwnd, DWL_MSGRESULT, error);
-			return error;
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
@@ -1127,7 +1178,7 @@ BOOL CALLBACK DialogPerc(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 				SetMutedTrack();
 			}
-			return error;
+			return TRUE;
 		}
 		case PSN_QUERYCANCEL: {
 			org_data.GetMusicInfo(&mi);
@@ -1390,7 +1441,7 @@ BOOL CALLBACK DialogMemo(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam)
 	return 0;
 }
 
-static unsigned long sample_rate = 44100;
+static unsigned long sample_rate = 48000;
 static unsigned long loop_count = 0;
 static unsigned long fade_mseconds = 0;
 static BOOL isEnded = FALSE;
@@ -2094,6 +2145,13 @@ extern bool autoCheckUpdate;
 extern bool lockScrollToSong;
 extern bool gKeepClickedPos;
 extern int sSmoothScroll;
+extern bool sAlwaysShowPlayhead;
+extern bool gNoteHighlights;
+extern bool gPlayMidNote;
+extern int gDrawDouble;
+extern int iKeyPushDown[256];
+extern int realAreaHeight;
+extern bool sAutoFollow;
 
 HWND AddTooltip(HWND hdwnd, int controlID, PCSTR pszText) {
 	HWND hwndControl = GetDlgItem(hdwnd, controlID);
@@ -2173,7 +2231,7 @@ BOOL CALLBACK DialogPrefsGeneral(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 				break;
 			}
 			case IDC_CHECKUPD: {
-				// TODO
+				SendMessage(hWnd, WM_COMMAND, IDM_CHECKUPD, 0);
 				break;
 			}
 			}
@@ -2183,12 +2241,18 @@ BOOL CALLBACK DialogPrefsGeneral(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 			break;
 		}
 		break;
+	case PSM_QUERYSIBLINGS:
+		if (wParam != 1)
+			break;
+		SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, IsDlgButtonChecked(hdwnd, IDC_LEGACYPLAYCTRL) ? 2 : 1);
+		return TRUE;
 	case WM_NOTIFY:
 		lpnm = (LPNMHDR)lParam;
 		switch (lpnm->code) {
 		case PSN_KILLACTIVE: {
 			bool error = false;
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
@@ -2202,6 +2266,7 @@ BOOL CALLBACK DialogPrefsGeneral(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 			autoCheckUpdate = IsDlgButtonChecked(hdwnd, IDC_AUTOUPDCHECK);
 
 			WYOffset = lockScrollToSong ? 0 : 16;
+			WHeight = realAreaHeight - WYOffset;
 
 			HMENU hMenu = GetMenu(hWnd);
 			CheckMenuItem(hMenu, IDM_LOCKSCROLL, MF_BYCOMMAND | (lockScrollToSong ? MFS_CHECKED : MFS_UNCHECKED));
@@ -2213,7 +2278,8 @@ BOOL CALLBACK DialogPrefsGeneral(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 			EnableMenuItem(hMenu, IDM_SMOOTHSCROLL, MF_BYCOMMAND | (lockScrollToSong ? MF_ENABLED : MF_GRAYED));
 
 			GetDlgItemText(hdwnd, IDC_DEFAUTHOR, gArtistName, 0x20 + 1);
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_QUERYCANCEL: {
 			break;
@@ -2223,6 +2289,15 @@ BOOL CALLBACK DialogPrefsGeneral(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 	}
 	return 0;
 }
+
+static void EnableScrollOptions(HWND hdwnd) {
+	LRESULT r = PropSheet_QuerySiblings(GetParent(hdwnd), 1, 0);
+	bool legacy = r != 0 ? r == 2 : lockScrollToSong;
+	EnableWindow(GetDlgItem(hdwnd, IDC_SCROLLMEAS), legacy);
+	EnableWindow(GetDlgItem(hdwnd, IDC_PLAYLINE), legacy && IsDlgButtonChecked(hdwnd, IDC_SCROLLMEAS));
+	EnableWindow(GetDlgItem(hdwnd, IDC_ALWAYSSCROLL), !legacy);
+}
+
 BOOL CALLBACK DialogPrefsDisplay(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lParam) {
 	int i, j;
 	MUSICINFO mi;
@@ -2230,10 +2305,22 @@ BOOL CALLBACK DialogPrefsDisplay(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 
 	switch (message) {
 	case WM_INITDIALOG:
+		CheckDlgButton(hdwnd, IDC_SHOWALL, gDrawDouble != 0);
+		CheckDlgButton(hdwnd, IDC_NOTEHILIGHT, gNoteHighlights);
+		CheckDlgButton(hdwnd, IDC_SHIFTOVERLAP, iSlideOverlapNotes != 0);
+		CheckDlgButton(hdwnd, IDC_ENLARGENOTE, NoteEnlarge_Until_16px != 0);
+		CheckDlgButton(hdwnd, IDC_SCROLLMEAS, sSmoothScroll == 0);
+		CheckDlgButton(hdwnd, IDC_PLAYLINE, sAlwaysShowPlayhead);
+		CheckDlgButton(hdwnd, IDC_ALLOWKEYBOARD, iChangeEnablePlaying != 0);
+		CheckDlgButton(hdwnd, IDC_ALWAYSSCROLL, sAutoFollow);
+		EnableScrollOptions(hdwnd);
 		return 1;
 	case WM_COMMAND:
 		switch (HIWORD(wParam)) {
 		case BN_CLICKED:
+			if (LOWORD(wParam) == IDC_SCROLLMEAS)
+				EnableScrollOptions(hdwnd);
+			PropSheet_Changed(GetParent(hdwnd), hdwnd);
 			break;
 		case CBN_SELCHANGE:
 			PropSheet_Changed(GetParent(hdwnd), hdwnd);
@@ -2243,13 +2330,31 @@ BOOL CALLBACK DialogPrefsDisplay(HWND hdwnd, UINT message, WPARAM wParam, LPARAM
 	case WM_NOTIFY:
 		lpnm = (LPNMHDR)lParam;
 		switch (lpnm->code) {
+		case PSN_SETACTIVE: {
+			EnableScrollOptions(hdwnd);
+			break;
+		}
 		case PSN_KILLACTIVE: {
 			bool error = false;
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
-			return error;
+			ChangeDrawDouble(IsDlgButtonChecked(hdwnd, IDC_SHOWALL) ? 1 : 0);
+			bool highlights = IsDlgButtonChecked(hdwnd, IDC_NOTEHILIGHT);
+			if (highlights != gNoteHighlights) {
+				gNoteHighlights = highlights;
+				memset(iKeyPushDown, 0, sizeof(iKeyPushDown));
+			}
+			ChangeSlideOverlapNoteMode(IsDlgButtonChecked(hdwnd, IDC_SHIFTOVERLAP) ? 1 : 0);
+			ChangeNoteEnlarge(IsDlgButtonChecked(hdwnd, IDC_ENLARGENOTE) ? 1 : 0);
+			ChangeScrollMode(IsDlgButtonChecked(hdwnd, IDC_SCROLLMEAS) ? 0 : 1);
+			sAlwaysShowPlayhead = IsDlgButtonChecked(hdwnd, IDC_PLAYLINE);
+			ChangeEnablePlaying(IsDlgButtonChecked(hdwnd, IDC_ALLOWKEYBOARD) ? 1 : 0);
+			sAutoFollow = IsDlgButtonChecked(hdwnd, IDC_ALWAYSSCROLL);
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_QUERYCANCEL: {
 			break;
@@ -2266,43 +2371,43 @@ BOOL CALLBACK DialogPrefsAudio(HWND hdwnd, UINT message, WPARAM wParam, LPARAM l
 
 	switch (message) {
 	case WM_INITDIALOG: {
-		int deviceSel = 0; // TODO
-
 		HWND cc = GetDlgItem(hdwnd, IDC_AUDIODEV);
 		SendMessage(cc, WM_SETREDRAW, 0, 0);
 		SendMessage(cc, CB_RESETCONTENT, 0, 0);
 		SendMessage(cc, CB_ADDSTRING, 0, (LPARAM)"Default Device");
 
-		// TODO: store these?
+		int deviceSel = 0;
 		ma_device_info* pPlaybackInfos;
 		ma_uint32 playbackCount;
-		ma_device_info* pCaptureInfos;
-		ma_uint32 captureCount;
-		if (ma_context_get_devices(&gMaContext, &pPlaybackInfos, &playbackCount, &pCaptureInfos, &captureCount) == MA_SUCCESS) {
+		if (ma_context_get_devices(&gMaContext, &pPlaybackInfos, &playbackCount, NULL, NULL) == MA_SUCCESS) {
 			for (ma_uint32 iDevice = 0; iDevice < playbackCount; iDevice++) {
 				SendMessage(cc, CB_ADDSTRING, 0, (LPARAM)pPlaybackInfos[iDevice].name);
+				if (strcmp(pPlaybackInfos[iDevice].name, gAudioSettings.device) == 0)
+					deviceSel = iDevice + 1;
 			}
 		}
 
 		SendMessage(cc, WM_SETREDRAW, 1, 0);
 		SendMessage(cc, CB_SETCURSEL, deviceSel, 0);
 
-		// TODO: fill these out from options
-		SetDlgItemText(hdwnd, IDC_SAMPLERATE, "48000");
-		SetDlgItemText(hdwnd, IDC_BUFFERSIZE, "10");
+		SetDlgItemInt(hdwnd, IDC_SAMPLERATE, GetOutputSampleRate(), FALSE);
+		SetDlgItemInt(hdwnd, IDC_BUFFERSIZE, gAudioSettings.bufferMs, FALSE);
 
-		cc = GetDlgItem(hdwnd, IDC_SLIDERPITCH);
+		cc = GetDlgItem(hdwnd, IDC_AUDIOVOL);
 		SendMessage(cc, TBM_SETRANGE, 0, MAKELPARAM(0, 100));
-		SendMessage(cc, TBM_SETPOS, TRUE, 100);
+		SendMessage(cc, TBM_SETPOS, TRUE, gAudioSettings.volume);
 		SendMessage(cc, TBM_SETLINESIZE, 0, 5);
 		SendMessage(cc, TBM_SETPAGESIZE, 0, 10);
+
+		CheckDlgButton(hdwnd, IDC_MONO, gAudioSettings.mono);
+		CheckDlgButton(hdwnd, IDC_RESUMENOTES, gPlayMidNote);
 
 		return 1;
 	}
 	case WM_COMMAND:
 		switch (HIWORD(wParam)) {
 		case BN_CLICKED:
-			break;
+		case EN_CHANGE:
 		case CBN_SELCHANGE:
 			PropSheet_Changed(GetParent(hdwnd), hdwnd);
 			break;
@@ -2312,12 +2417,46 @@ BOOL CALLBACK DialogPrefsAudio(HWND hdwnd, UINT message, WPARAM wParam, LPARAM l
 		lpnm = (LPNMHDR)lParam;
 		switch (lpnm->code) {
 		case PSN_KILLACTIVE: {
-			bool error = false;
-			return error;
+			BOOL ok;
+			UINT rate = GetDlgItemInt(hdwnd, IDC_SAMPLERATE, &ok, FALSE);
+			const char* error = NULL;
+			if (!ok || rate < 8000 || rate > 192000)
+				error = "Sample rate must be within the range 8000 to 192000 Hz.";
+			UINT buffer = GetDlgItemInt(hdwnd, IDC_BUFFERSIZE, &ok, FALSE);
+			if (error == NULL && (!ok || buffer < 1 || buffer > 500))
+				error = "Buffer size must be within the range 1 to 500 ms.";
+			if (error != NULL)
+				MessageBox(hdwnd, error, "Error", MB_OK | MB_ICONWARNING);
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error != NULL);
+			return TRUE;
 		}
 		case PSN_APPLY: {
-			bool error = false;
-			return error;
+			AudioSettings s = gAudioSettings;
+			int sel = (int)SendDlgItemMessage(hdwnd, IDC_AUDIODEV, CB_GETCURSEL, 0, 0);
+			s.device[0] = '\0';
+			if (sel > 0 && SendDlgItemMessage(hdwnd, IDC_AUDIODEV, CB_GETLBTEXTLEN, sel, 0) < (LRESULT)sizeof(s.device))
+				SendDlgItemMessage(hdwnd, IDC_AUDIODEV, CB_GETLBTEXT, sel, (LPARAM)s.device);
+			s.sampleRate = GetDlgItemInt(hdwnd, IDC_SAMPLERATE, NULL, FALSE);
+			s.bufferMs = GetDlgItemInt(hdwnd, IDC_BUFFERSIZE, NULL, FALSE);
+			s.volume = (int)SendDlgItemMessage(hdwnd, IDC_AUDIOVOL, TBM_GETPOS, 0, 0);
+			s.mono = IsDlgButtonChecked(hdwnd, IDC_MONO);
+
+			bool reopen = strcmp(s.device, gAudioSettings.device) != 0 || s.sampleRate != GetOutputSampleRate() || s.bufferMs != gAudioSettings.bufferMs || s.mono != gAudioSettings.mono;
+			gAudioSettings = s;
+			if (reopen) {
+				StopPlayingSong();
+				if (!RestartDevice())
+					MessageBox(hdwnd, "Unable to open audio device", "Error", MB_OK | MB_ICONERROR);
+			} else {
+				SetDeviceSettings();
+			}
+
+			bool resume = IsDlgButtonChecked(hdwnd, IDC_RESUMENOTES);
+			if (resume != gPlayMidNote) {
+				gPlayMidNote = resume;
+				SetMutedTrack();
+			}
+			return FALSE;
 		}
 		case PSN_QUERYCANCEL: {
 			break;
@@ -2399,7 +2538,8 @@ BOOL CALLBACK DialogPrefsThemes(HWND hdwnd, UINT message, WPARAM wParam, LPARAM 
 		switch (lpnm->code) {
 		case PSN_KILLACTIVE: {
 			bool error = false;
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
@@ -2428,7 +2568,8 @@ BOOL CALLBACK DialogPrefsThemes(HWND hdwnd, UINT message, WPARAM wParam, LPARAM 
 			}
 
 			LoadActiveTheme();
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_QUERYCANCEL: {
 			break;
@@ -2510,7 +2651,8 @@ BOOL CALLBACK DialogPrefsSoundbanks(HWND hdwnd, UINT message, WPARAM wParam, LPA
 		switch (lpnm->code) {
 		case PSN_KILLACTIVE: {
 			bool error = false;
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
@@ -2551,7 +2693,8 @@ BOOL CALLBACK DialogPrefsSoundbanks(HWND hdwnd, UINT message, WPARAM wParam, LPA
 			}
 
 			SetMutedTrack();
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_QUERYCANCEL: {
 			break;
@@ -2623,7 +2766,8 @@ BOOL CALLBACK DialogPrefsLegacy(HWND hdwnd, UINT message, WPARAM wParam, LPARAM 
 		switch (lpnm->code) {
 		case PSN_KILLACTIVE: {
 			bool error = false;
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_APPLY: {
 			bool error = false;
@@ -2638,7 +2782,8 @@ BOOL CALLBACK DialogPrefsLegacy(HWND hdwnd, UINT message, WPARAM wParam, LPARAM 
 				InitDramObject(mi.tdata[i + MAXMELODY].wave_no, i);
 			}
 			SetMutedTrack();
-			return error;
+			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error);
+			return TRUE;
 		}
 		case PSN_QUERYCANCEL: {
 			break;

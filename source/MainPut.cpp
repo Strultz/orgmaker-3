@@ -15,7 +15,7 @@ extern char timer_sw;
 extern int sSmoothScroll;
 extern bool sAlwaysShowPlayhead;
 extern bool lockScrollToSong;
-extern bool sFollowScroll;
+extern bool sAutoFollow;
 extern bool gNoteHighlights;
 extern bool followPlayhead;
 

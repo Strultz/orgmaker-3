@@ -7,6 +7,15 @@
 
 #include "vendor/miniaudio.h"
 
+typedef struct AudioSettings {
+	char device[256];
+	unsigned int sampleRate;
+	unsigned int bufferMs;
+	int volume;
+	bool mono;
+} AudioSettings;
+
+extern AudioSettings gAudioSettings;
 extern ma_context gMaContext;
 
 typedef struct {
@@ -20,10 +29,12 @@ extern short freq_tbl[12];
 extern short pan_tbl[13];
 extern char *wave_data;
 
+extern bool gDeviceInitialized;
+
 bool InitMAContext();
 void DeinitMAContext();
 // DirectSoundの開始
-BOOL InitDirectSound(HWND hwnd, ma_device_id *dev);
+BOOL InitDirectSound(HWND hwnd);
 BOOL LoadSoundObject( char *file_name, int no);
 // DirectSoundの終了
 void EndDirectSound(void);
@@ -74,3 +85,7 @@ void SetupExportBuffer(unsigned long sample_rate, size_t frames_total, size_t fa
 void EndExportBuffer(void);
 void ExportOrganyaBuffer(float* output_stream, size_t do_frames);
 void SetExportChannel(int track);
+
+bool RestartDevice();
+unsigned long GetOutputSampleRate();
+void SetDeviceSettings();

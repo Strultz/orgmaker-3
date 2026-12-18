@@ -20,6 +20,7 @@
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define CLAMP(x, y, z) MIN(MAX((x), (y)), (z))
 
+AudioSettings gAudioSettings = {"", 48000, 10, 100, false};
 ma_context gMaContext;
 
 static struct S_Sound
@@ -58,6 +59,7 @@ static S_Sound* sound_list_head;
 static ma_device device;
 static ma_mutex mutex;
 static ma_mutex organya_mutex;
+bool gDeviceInitialized = false;
 
 static unsigned long output_frequency;
 static unsigned long vol_ticks;
@@ -540,8 +542,15 @@ static void S_Callback(ma_device* device, void* output_stream, const void* input
 
 		ma_mutex_unlock(&organya_mutex);
 
-		for (size_t i = 0; i < subframes * 2; ++i) {
-			*stream++ = mix_buffer[i];
+
+		if (gAudioSettings.mono) {
+			for (size_t i = 0; i < subframes; ++i) {
+				*stream++ = mix_buffer[i * 2] * 0.5f + mix_buffer[i * 2 + 1] * 0.5f;
+			}
+		} else {
+			for (size_t i = 0; i < subframes * 2; ++i) {
+				*stream++ = mix_buffer[i];
+			}
 		}
 		frames_done += subframes;
 	}
@@ -558,29 +567,76 @@ void DeinitMAContext() {
 	ma_context_uninit(&gMaContext);
 }
 
-// DirectSound‚ÌŠJŽn 
-BOOL InitDirectSound(HWND hwnd, ma_device_id *dev)
-{
-    sound_list_head = NULL;
+static bool FindDevice(const char* name, ma_device_id* id) {
+	ma_device_info* playback;
+	ma_uint32 playbackCount;
+	if (ma_context_get_devices(&gMaContext, &playback, &playbackCount, NULL, NULL) != MA_SUCCESS)
+		return false;
+	for (ma_uint32 i = 0; i < playbackCount; i++) {
+		if (strcmp(playback[i].name, name) == 0) {
+			*id = playback[i].id;
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool OpenDevice() {
+	if (gDeviceInitialized) return true;
+
+	ma_device_id id;
+	bool named = gAudioSettings.device[0] != '\0';
+	if (named && !FindDevice(gAudioSettings.device, &id)) {
+		return false;
+	}
 
 	ma_device_config config = ma_device_config_init(ma_device_type_playback);
-	config.playback.pDeviceID = dev;
+	config.playback.pDeviceID = named ? &id : NULL;
 	config.playback.format = ma_format_f32;
-	config.playback.channels = 2;
-	config.sampleRate = 0;
+	config.playback.channels = gAudioSettings.mono ? 1 : 2;
+	config.sampleRate = gAudioSettings.sampleRate;
 	config.dataCallback = S_Callback;
 	config.pUserData = NULL;
-	config.periodSizeInMilliseconds = 10;
+	config.periodSizeInMilliseconds = gAudioSettings.bufferMs;
 	config.noClip = true;
+
+	if (ma_device_init(&gMaContext, &config, &device) == MA_SUCCESS) {
+		gDeviceInitialized = true;
+
+		SetDeviceSettings();
+		return true;
+	}
+
+	return false;
+}
+
+static void CloseDevice() {
+	if (!gDeviceInitialized) return;
+
+	ma_device_uninit(&device);
+	gDeviceInitialized = false;
+}
+
+bool RestartDevice() {
+	ma_device_stop(&device);
+	CloseDevice();
+
+	if (OpenDevice()) {
+		ma_device_start(&device);
+		return true;
+	}
+
+	return false;
+}
+
+// DirectSound‚ÌŠJŽn 
+BOOL InitDirectSound(HWND hwnd)
+{
+    sound_list_head = NULL;
 	//config.performanceProfile = ma_performance_profile_conservative;
 
-	if (ma_device_init(&gMaContext, &config, &device) == MA_SUCCESS)
+	if (OpenDevice())
 	{
-		output_frequency = device.sampleRate;
-
-		// Should be 4 MS
-		vol_ticks = (long)((float)output_frequency * 0.004F);
-
 		if (ma_mutex_init(&mutex) == MA_SUCCESS)
 		{
 			if (ma_mutex_init(&organya_mutex) == MA_SUCCESS)
@@ -620,8 +676,9 @@ void EndDirectSound(void)
 	ma_device_stop(&device);
 	ma_mutex_uninit(&organya_mutex);
 	ma_mutex_uninit(&mutex);
-	ma_device_uninit(&device);
+	CloseDevice();
 }
+
 void ReleaseSoundObject(int no){
 	if(lpSECONDARYBUFFER[no] != NULL){
 		S_DestroySound(lpSECONDARYBUFFER[no]);
@@ -1497,4 +1554,16 @@ void ExportOrganyaBuffer(float* output_stream, size_t do_frames) {
 
 void SetExportChannel(int track) {
 	s_solo = track;
+}
+
+unsigned long GetOutputSampleRate() {
+	return output_frequency;
+}
+
+void SetDeviceSettings() {
+	ma_device_set_master_volume(&device, gAudioSettings.volume / 100.0f);
+	output_frequency = device.sampleRate;
+
+	// Should be 4 MS
+	vol_ticks = (long)((float)output_frequency * 0.004F);
 }

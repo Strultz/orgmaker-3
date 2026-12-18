@@ -591,8 +591,8 @@ BEGIN
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,36,156,10
     CONTROL         "Extend note heads while zoomed out",IDC_ENLARGENOTE,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,48,134,10
-    CONTROL         "Always lock scrolling to song playback",IDC_ALWAYSSCROLL,
-                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,72,136,10
+    CONTROL         "Stop following playhead on horizontal scroll",IDC_ALWAYSSCROLL,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,72,156,10
     CONTROL         "Only scroll the screen per each measure",IDC_SCROLLMEAS,
                     "Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,84,144,10
     CONTROL         "Show current playback step as a line",IDC_PLAYLINE,
@@ -611,11 +611,12 @@ BEGIN
     LTEXT           "Sample Rate:",IDC_STATIC,12,50,44,8
     LTEXT           "Buffer Size:",IDC_STATIC,12,68,38,8
     CONTROL         "Mono output",IDC_MONO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,84,57,10
-    CONTROL         "",IDC_AUDIOVOL,"msctls_trackbar32",TBS_BOTH | TBS_NOTICKS | WS_TABSTOP,78,10,192,18
-    COMBOBOX        IDC_AUDIODEV,66,30,222,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "When resuming, continue playback of notes past their head",IDC_RESUMENOTES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,12,96,207,10
+    CONTROL         "",IDC_AUDIOVOL,"msctls_trackbar32",TBS_BOTH | TBS_NOTICKS | WS_TABSTOP | TBS_TOOLTIPS,78,10,192,18
+    COMBOBOX        IDC_AUDIODEV,66,30,222,30,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     EDITTEXT        IDC_SAMPLERATE,60,48,42,14,ES_AUTOHSCROLL | ES_NUMBER
     EDITTEXT        IDC_BUFFERSIZE,54,66,30,14,ES_AUTOHSCROLL | ES_NUMBER
-    LTEXT           "hz",IDC_STATIC,104,50,8,8
+    LTEXT           "Hz",IDC_STATIC,104,50,8,8
     LTEXT           "ms",IDC_STATIC,86,68,10,8
     LTEXT           "0%",IDC_STATIC,66,14,12,8
     LTEXT           "100%",IDC_STATIC,270,14,20,8
@@ -853,6 +854,7 @@ BEGIN
         MENUITEM "&Preferences",                IDM_PREFERENCES
         MENUITEM "&Themes...\tCtrl+Alt+T",      IDM_DLGTHEMES
         MENUITEM "Sound&banks...\tCtrl+Alt+S",  IDM_DLGWAVEDBS
+        MENUITEM "&Metronome",                  IDM_METRONOME
         POPUP "O&ld Preferences"
         BEGIN
             MENUITEM "Confirm &Unsaved Changes",    IDM_CHANGEFINISH
@@ -869,7 +871,6 @@ BEGIN
             MENUITEM "Always Use &Paste Special Settings", IDM_USESPECIALPASTE
             MENUITEM SEPARATOR
             MENUITEM "&Resume Notes After Head",    IDM_PLAY_NOTES_MID
-            MENUITEM "&Metronome",                  IDM_METRONOME
         END
     END
     POPUP "&Help"
@@ -1683,7 +1684,7 @@ BEGIN
     IDS_STRING119           "WAV File (*.wav)!*.wav!All Files (*.*)!*.*!!"
     IDS_STRING120           "Export Failed"
     IDS_STRING121           "An error occurred while saving the file."
-    IDS_STRING122           "Sample rate must be within range (1000-192000)."
+    IDS_STRING122           "Sample rate must be within the range 1000 to 192000 Hz."
     IDS_STRING123           "Loop count must be positive."
     IDS_STRING124           "WAV Export"
     IDS_SP_TAB1             "General"
