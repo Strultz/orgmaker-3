@@ -641,11 +641,11 @@ static void CloseDevice() {
 bool RestartDevice() {
 	CloseDevice();
 	S_ResetSounds();
+	SetMutedTrack();
 	if (OpenDevice()) {
 		ma_device_start(&device);
 		return true;
 	}
-
 	return false;
 }
 
