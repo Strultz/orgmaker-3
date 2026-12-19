@@ -285,6 +285,7 @@ void StopPlayingSong(void) {
 			}
 		}
 
+		UpdateStatusBar(true);
 		UpdateToolbarStatus();
 	}
 }
