@@ -490,6 +490,8 @@ void UpdateToolbars(bool floating) {
 	hwndTrackbarPopup = wnds[3];
 
 	SendMessage(hWnd, WM_SIZE, 0, MAKELPARAM(realWidth, realHeight));
+
+	UpdateToolbarStatus(true);
 }
 
 void InitBitmaps() {
