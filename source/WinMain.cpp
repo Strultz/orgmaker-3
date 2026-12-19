@@ -303,6 +303,7 @@ extern long oplay_p;
 
 void UpdateStatusBar(bool measonly) {
 	static long plCache = 0;
+	static long lastMs = 0;
 
 	MUSICINFO mi;
 	char msg[256];
@@ -340,12 +341,27 @@ void UpdateStatusBar(bool measonly) {
 		snprintf(msg, 256, "Channel %s", TrackCode[org_data.track]);
 		SendMessage(hwndStatus, SB_SETTEXT, 3, (LPARAM)msg);
 
-		snprintf(msg, 256, "Wait: %d (%.3f BPM)", mi.wait, mi.wait <= 0 || mi.dot <= 0 ? 0 : 60000.0 / (double)(mi.wait * mi.dot));
+		snprintf(msg, 256, "Wait: %dms (%.3f BPM)", mi.wait, mi.wait <= 0 || mi.dot <= 0 ? 0 : 60000.0 / (double)(mi.wait * mi.dot));
 		SendMessage(hwndStatus, SB_SETTEXT, 4, (LPARAM)msg);
 	}
 
-	if (pl != plCache) {
-		snprintf(msg, 256, "Meas %d:%d", meas, step);
+	uint32_t ms = GetMSPlayed() / 100;
+	if (pl != plCache || ms != lastMs) {
+		if (timer_sw) {
+			lastMs = ms;
+			uint32_t sec = ms / 10;
+			ms %= 10;
+			uint32_t min = sec / 60; 
+			sec %= 60;
+			uint32_t hr = min / 60;
+			min %= 60;
+			if (hr > 0)
+				snprintf(msg, 256, "Meas %d:%d (%u:%02u:%02u.%01u)", meas, step, hr, min, sec, ms);
+			else
+				snprintf(msg, 256, "Meas %d:%d (%u:%02u.%01u)", meas, step, min, sec, ms);
+		} else {
+			snprintf(msg, 256, "Meas %d:%d", meas, step);
+		}
 		SendMessage(hwndStatus, SB_SETTEXT, 5, (LPARAM)msg);
 
 		plCache = pl;
@@ -2332,7 +2348,13 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam)
 		case IDM_SONGLEN: {
 			StopPlayingSong();
 			org_data.GetMusicInfo(&mi);
-			long lengthMs = mi.end_x * mi.wait;
+			long lengthMs = 0;
+			if (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) {
+				lengthMs = mi.end_x * mi.wait;
+			} else {
+				lengthMs = (mi.wait * (mi.end_x + 1) + 9U) / 10U * 10U;
+				lengthMs -= (mi.wait + 9U) / 10U * 10U;
+			}
 			long minutes = lengthMs / 1000 / 60;
 			if (minutes >= 60) {
 				snprintf(str, 128, "Estimated song length: %dh %dm %ds",
@@ -2781,7 +2803,7 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT message,WPARAM wParam,LPARAM lParam)
 		realHeight = HIWORD(lParam);
 		SetWindowPos(hwndArea, HWND_TOP, 0, rebarHeight, realWidth, realHeight - rebarHeight - GetBarHeight(hwndStatus), 0);
 
-		int swidths[] = { realWidth - 578, realWidth - 466, realWidth - 388, realWidth - 320, realWidth - 150, -1 };
+		int swidths[] = { realWidth - 598, realWidth - 486, realWidth - 408, realWidth - 340, realWidth - 170, -1 };
 		SendMessage(hwndStatus, SB_SETPARTS, sizeof(swidths) / sizeof(int), (LPARAM)swidths);
 
 

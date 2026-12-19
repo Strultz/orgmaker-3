@@ -1692,11 +1692,11 @@ BOOL CALLBACK DialogWavExport(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lP
 					}
 
 					char* pC;
-					char tstr[15] = { NULL };
+					char tstr[17] = { NULL };
 					char chPath[MAX_PATH] = { NULL };
 
 					snprintf(chPath, MAX_PATH, "%s", strPath);
-					snprintf(tstr, 15, " - Track %c.wav", TrackN[i]);
+					snprintf(tstr, 17, " - Channel %c.wav", TrackN[i]);
 
 					pC = strrchr(chPath, '.');
 					if (pC != NULL) pC[0] = '\0';
@@ -2423,8 +2423,8 @@ BOOL CALLBACK DialogPrefsAudio(HWND hdwnd, UINT message, WPARAM wParam, LPARAM l
 			if (!ok || rate < 8000 || rate > 192000)
 				error = "Sample rate must be within the range 8000 to 192000 Hz.";
 			UINT buffer = GetDlgItemInt(hdwnd, IDC_BUFFERSIZE, &ok, FALSE);
-			if (error == NULL && (!ok || buffer < 1 || buffer > 500))
-				error = "Buffer size must be within the range 1 to 500 ms.";
+			if (error == NULL && (!ok || buffer < 1 || buffer > 200))
+				error = "Buffer size must be within the range 1 to 200 ms.";
 			if (error != NULL)
 				MessageBox(hdwnd, error, "Error", MB_OK | MB_ICONWARNING);
 			SetWindowLongPtr(hdwnd, DWLP_MSGRESULT, error != NULL);

@@ -67,6 +67,8 @@ static unsigned long vol_ticks;
 static unsigned short organya_timer;
 static unsigned long organya_countdown;
 static unsigned long organya_samples;
+static unsigned long organya_sec_played;
+static unsigned long organya_sample_played;
 
 static bool exporting = false;
 
@@ -453,16 +455,30 @@ void S_SetOrganyaTimer(unsigned short timer, unsigned long steps)
 {
 	ma_mutex_lock(&organya_mutex);
 
+	unsigned long ms_played = 0;
+
 	organya_timer = timer;
 	organya_countdown = 0;
 	if (timer > 0) {
-		uint32_t rem = ((steps % 10) * (timer % 10)) % 10;
-		if (timer >= 10) {
-			organya_samples = (timer + 9) - ((timer + 9 + rem) % 10);
+		if (gCompatFlags & COMPAT_NO_DSOUND_PLAYBACK) {
+			organya_samples = 0;
+			ms_played = steps * timer;
 		} else {
-			organya_samples = (rem == 0) ? 10 : (10 - rem);
+			uint32_t rem = ((steps % 10) * (timer % 10)) % 10;
+			if (timer >= 10) {
+				organya_samples = (timer + 9) - ((timer + 9 + rem) % 10);
+			} else {
+				organya_samples = (rem == 0) ? 10 : (10 - rem);
+			}
+			ms_played = (timer * (steps + 1) + 9U) / 10U * 10U;
+			ms_played -= (timer + 9U) / 10U * 10U;
 		}
+	} else {
+		organya_samples = 0;
 	}
+
+	organya_sec_played = ms_played / 1000;
+	organya_sample_played = (ms_played % 1000) * output_frequency;
 
 	ma_mutex_unlock(&organya_mutex);
 }
@@ -554,6 +570,10 @@ static void S_Callback(ma_device* device, void* output_stream, const void* input
 		}
 		frames_done += subframes;
 	}
+
+	organya_sample_played += frames_done;
+	organya_sec_played += organya_sample_played / output_frequency;
+	organya_sample_played %= output_frequency;
 }
 
 bool InitMAContext() {
@@ -1468,6 +1488,8 @@ void SetupExportBuffer(unsigned long sample_rate, size_t frames_total, size_t fa
 	organya_timer = mi.wait;
 	organya_countdown = 0;
 	organya_samples = (mi.wait + 9) - ((mi.wait + 9) % 10);
+	organya_sec_played = 0;
+	organya_sample_played = 0;
 
 	totalFrames = frames_total;
 	fadeFrames = fade_frames;
@@ -1558,6 +1580,10 @@ void SetExportChannel(int track) {
 
 unsigned long GetOutputSampleRate() {
 	return output_frequency;
+}
+
+unsigned long GetMSPlayed() {
+	return organya_timer == 0 ? 0 : organya_sec_played * 1000 + (organya_sample_played * 1000 / output_frequency);
 }
 
 void SetDeviceSettings() {

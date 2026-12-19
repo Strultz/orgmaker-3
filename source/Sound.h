@@ -88,4 +88,5 @@ void SetExportChannel(int track);
 
 bool RestartDevice();
 unsigned long GetOutputSampleRate();
+unsigned long GetMSPlayed();
 void SetDeviceSettings();
