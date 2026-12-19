@@ -477,7 +477,6 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 				snprintf(str, 128, "%.3f", iBPM);
 
 				updateBPM = true;
-				SetDlgItemText(hdwnd, IDC_BPM, str);
 			}
 			break;
 		case IDC_BPM:
@@ -543,8 +542,8 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 			}
 
 			// Fallthrough
-		case IDD_GRIDEDIT1: case IDD_GRIDEDIT2:
-			if (HIWORD(wParam) == EN_UPDATE) {
+		case IDD_GRIDEDIT2:
+			if (LOWORD(wParam) == IDD_GRIDEDIT2 && HIWORD(wParam) == EN_UPDATE) {
 				GetGrid(hdwnd, &mi.line, &mi.dot);
 				GetDlgItemText(hdwnd, IDD_SETWAIT, str, 128);
 
@@ -559,6 +558,7 @@ BOOL CALLBACK DialogSetting(HWND hdwnd, UINT message, WPARAM wParam, LPARAM lPar
 				updateBPM = true;
 				SetDlgItemText(hdwnd, IDC_BPM, str);
 			}
+		case IDD_GRIDEDIT1: 
 		case IDD_REP_MEAS: case IDD_END_MEAS:
 		case IDD_REP_BEAT: case IDD_END_BEAT:
 			if (HIWORD(wParam) == EN_SETFOCUS) {
