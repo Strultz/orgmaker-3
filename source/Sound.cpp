@@ -478,7 +478,7 @@ void S_SetOrganyaTimer(unsigned short timer, unsigned long steps)
 	}
 
 	organya_sec_played = ms_played / 1000;
-	organya_sample_played = (ms_played % 1000) * output_frequency;
+	organya_sample_played = (ms_played % 1000) * output_frequency / 1000;
 
 	ma_mutex_unlock(&organya_mutex);
 }
