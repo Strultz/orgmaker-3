@@ -663,7 +663,7 @@ void OrgData::PutMusic(void)
 	//キーボード鍵盤（鍵盤部分）
 	for (j = 0; !vmode && j < 96; j++) {
 		if (iKeyPushDown[j] != 0) {
-			for (i = 0; i < (WHeight / 144) + 1; i++) {
+			for (i = 0; i < 8; i++) {
 				PutBitmap(0, (95 - (j % 12) - i * 12 - vpos2) * 12, &rc_PushKB3[j % 12], BMPMUSIC);//オクターブ違い鍵盤
 			}
 		}
