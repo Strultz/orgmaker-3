@@ -102,7 +102,7 @@ static void S_SetSoundVolume(S_Sound* sound, long volume) {
 	sound->target_volume_l = sound->pan_l * sound->volume;
 	sound->target_volume_r = sound->pan_r * sound->volume;
 
-	if (!sound->playing || !sound->played_before) {
+	if (!sound->played_before) {
 		sound->volume_l = sound->target_volume_l;
 		sound->volume_r = sound->target_volume_r;
 		sound->vol_ticks = 0;
@@ -126,7 +126,7 @@ static void S_SetSoundPan(S_Sound* sound, long pan) {
 	sound->target_volume_l = sound->pan_l * sound->volume;
 	sound->target_volume_r = sound->pan_r * sound->volume;
 
-	if (!sound->playing || !sound->played_before) {
+	if (!sound->played_before) {
 		sound->volume_l = sound->target_volume_l;
 		sound->volume_r = sound->target_volume_r;
 		sound->vol_ticks = 0;
